@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RS Studio — Vibe Coding & App Development</title>
+    <title>Colision — RS Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1018,7 +1018,7 @@
             margin-top: 10px;
         }
 
-        /* Заглушка для визуала RS Browser */
+        /* Заглушка для визуала Colision */
         .rs-browser-visual {
             width: 80%;
             height: 60%;
@@ -1054,6 +1054,24 @@
             color: var(--accent-orange);
             text-transform: uppercase;
         }
+
+
+        /* Авторизация */
+        .auth-overlay{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.78);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:.25s}
+        .auth-overlay.active{opacity:1;visibility:visible}
+        .auth-card{width:100%;max-width:440px;background:#111;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:32px;position:relative;box-shadow:0 24px 80px #000}
+        .auth-close{position:absolute;right:18px;top:15px;background:none;border:0;color:#aaa;font-size:24px;cursor:pointer}
+        .auth-card h2{font:700 1.8rem var(--font-display);margin:8px 0}
+        .auth-card p{color:var(--text-muted);font-size:.9rem;margin-bottom:22px}
+        .auth-switch{display:flex;gap:8px;margin-bottom:22px}
+        .auth-switch button{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#1b1b1b;color:#aaa;cursor:pointer;font:600 .9rem var(--font-body)}
+        .auth-switch button.active{background:rgba(255,107,0,.15);border-color:rgba(255,107,0,.5);color:#fff}
+        .auth-field{display:block;margin:14px 0;color:#ddd;font-size:.82rem;font-weight:600}
+        .auth-field input{display:block;width:100%;margin-top:7px;padding:13px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#090909;color:#fff;font:inherit;outline:none}
+        .auth-field input:focus{border-color:var(--accent-orange)}
+        .auth-submit{width:100%;margin-top:12px}
+        .auth-message{min-height:20px;margin-top:12px;color:#ff8c52;font-size:.82rem}
+        @media(max-width:600px){.auth-card{padding:26px 20px}.account-modal{height:94vh}.account-sidebar{width:115px;padding:18px 8px}.account-user{padding:0;flex-direction:column;text-align:center}.account-user-info{max-width:100%}.account-sidebar-title{font-size:.95rem;padding:0 4px}.account-nav-item{padding:10px 7px;font-size:.78rem;gap:5px}.account-main{padding:55px 18px 25px}.profile-info-grid{grid-template-columns:1fr}.catalog-grid{grid-template-columns:1fr}}
     </style>
 </head>
 <body>
@@ -1357,16 +1375,34 @@
         </div>
     </footer>
 
+    <!-- Авторизация / регистрация -->
+    <div class="auth-overlay" id="authModal" aria-hidden="true">
+      <section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <button class="auth-close" id="authClose" type="button" aria-label="Закрыть">×</button>
+        <div class="account-tab-label">RS STUDIO ACCOUNT</div>
+        <h2 id="authTitle">Добро пожаловать</h2>
+        <p>Войди в аккаунт или создай новый профиль.</p>
+        <div class="auth-switch"><button type="button" class="active" data-auth-mode="login">Войти</button><button type="button" data-auth-mode="register">Регистрация</button></div>
+        <form id="authForm">
+          <label class="auth-field" id="authNameWrap" hidden>Имя профиля<input id="authName" type="text" autocomplete="username" maxlength="32" placeholder="Например, Alex"></label>
+          <label class="auth-field">Email<input id="authEmail" type="email" autocomplete="email" required maxlength="120" placeholder="name@example.com"></label>
+          <label class="auth-field">Пароль<input id="authPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Минимум 8 символов"></label>
+          <button class="btn btn-primary auth-submit" id="authSubmit" type="submit">Войти</button>
+          <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+    </div>
+
     <!-- ЛИЧНЫЙ КАБИНЕТ (МОДАЛКА) -->
     <div class="account-modal-overlay" id="accountModal">
         <div class="account-modal">
             <!-- Сайдбар -->
             <aside class="account-sidebar">
                 <div class="account-user">
-                    <div class="account-avatar">h</div>
+                    <div class="account-avatar" id="accountAvatar">?</div>
                     <div class="account-user-info">
-                        <div class="account-user-name">home</div>
-                        <div class="account-user-email">popkamandariana228forge@gmail...</div>
+                        <div class="account-user-name" id="accountSidebarName">Гость</div>
+                        <div class="account-user-email" id="accountSidebarEmail"></div>
                         <div class="account-user-type">STUDIO ACCOUNT</div>
                     </div>
                 </div>
@@ -1381,7 +1417,7 @@
                         Скачать
                     </button>
                 </nav>
-                <div class="account-logout">Выйти из аккаунта</div>
+                <button class="account-logout" id="logoutBtn" type="button">Выйти из аккаунта</button>
             </aside>
 
             <!-- Контентная часть -->
@@ -1397,16 +1433,16 @@
                     <div class="profile-info-grid">
                         <div class="profile-info-card">
                             <div class="profile-info-label">Имя профиля</div>
-                            <div class="profile-info-value">home</div>
+                            <div class="profile-info-value" id="profileName">—</div>
                         </div>
                         <div class="profile-info-card">
                             <div class="profile-info-label">Email</div>
-                            <div class="profile-info-value">popkamandariana228forge@gmail.com</div>
+                            <div class="profile-info-value" id="profileEmail">—</div>
                         </div>
                         <div class="profile-info-card">
                             <div class="profile-info-label">Статус</div>
                             <div class="profile-info-value">
-                                <span class="status-badge">Локальный профиль</span>
+                                <span class="status-badge">Онлайн</span>
                             </div>
                         </div>
                     </div>
@@ -1454,19 +1490,18 @@
                             </div>
                         </div>
 
-                        <!-- Карточка 2: RS Browser (ИЗМЕНЕНО) -->
+                        <!-- Карточка 2: Colision (ИЗМЕНЕНО) -->
                         <div class="app-card">
                             <div class="app-card-visual">
-                                <div class="app-badge soon">Скоро</div>
                                 <div class="rs-browser-visual">
                                     <div class="rs-browser-dots"><span class="rs-browser-dot"></span><span class="rs-browser-dot"></span><span class="rs-browser-dot"></span></div>
-                                    <div class="rs-browser-logo">RS BROWSER</div>
-                                    <div class="rs-browser-sub">COMING SOON</div>
+                                    <div class="rs-browser-logo">COLISION</div>
+                                    <div class="rs-browser-sub">WEB BROWSER</div>
                                 </div>
                             </div>
                             <div class="app-card-content">
                                 <div class="app-card-header">
-                                    <div class="app-card-title">RS Browser</div>
+                                    <div class="app-card-title">Colision</div>
                                     <div class="app-card-num">RS / 02</div>
                                 </div>
                                 <p class="app-card-desc">Новый браузер RS Studio с аккуратным интерфейсом, быстрым доступом к нужным страницам и настройками под себя. Сейчас мы готовим его концепцию.</p>
@@ -1517,16 +1552,88 @@
         const tabs = document.querySelectorAll('.account-tab');
         const catalogBtns = document.querySelectorAll('[data-tab="download"]');
 
-        // Открытие
-        loginBtn.addEventListener('click', () => {
-            accountModal.classList.add('active');
-            document.body.style.overflow = 'hidden';
+        // Локальная демо-авторизация. Для настоящих аккаунтов нужен сервер и база данных.
+        const authModal = document.getElementById('authModal');
+        const authForm = document.getElementById('authForm');
+        const authMessage = document.getElementById('authMessage');
+        const authNameWrap = document.getElementById('authNameWrap');
+        const authName = document.getElementById('authName');
+        const authEmail = document.getElementById('authEmail');
+        const authPassword = document.getElementById('authPassword');
+        const authSubmit = document.getElementById('authSubmit');
+        let authMode = 'login';
+        const USER_KEY = 'rsStudioUser';
+        const USERS_KEY = 'rsStudioUsers';
+        const readUsers = () => { try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch { return {}; } };
+        const getCurrentUser = () => { try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch { return null; } };
+        function showAuth(mode='login') {
+            authMode = mode; authMessage.textContent = ''; authForm.reset();
+            authNameWrap.hidden = mode !== 'register';
+            authPassword.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+            authSubmit.textContent = mode === 'register' ? 'Создать аккаунт' : 'Войти';
+            document.querySelectorAll('[data-auth-mode]').forEach(b => b.classList.toggle('active', b.dataset.authMode === mode));
+            authModal.classList.add('active'); authModal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
+        }
+        function closeAuth(){ authModal.classList.remove('active'); authModal.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
+        function updateProfile(user){
+            if(!user) return;
+            const name=user.name || user.email.split('@')[0];
+            document.getElementById('accountAvatar').textContent=name.charAt(0).toUpperCase();
+            document.getElementById('accountSidebarName').textContent=name;
+            document.getElementById('accountSidebarEmail').textContent=user.email;
+            document.getElementById('profileName').textContent=name;
+            document.getElementById('profileEmail').textContent=user.email;
+            loginBtn.textContent=name;
+        }
+        async function passwordHash(password, salt){
+            const enc=new TextEncoder();
+            const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+            const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:120000,hash:'SHA-256'},key,256);
+            return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+        }
+        document.querySelectorAll('[data-auth-mode]').forEach(b=>b.addEventListener('click',()=>showAuth(b.dataset.authMode)));
+        document.getElementById('authClose').addEventListener('click',closeAuth);
+        authModal.addEventListener('click',e=>{if(e.target===authModal)closeAuth();});
+        authForm.addEventListener('submit',async e=>{
+            e.preventDefault(); authMessage.textContent='';
+            const email=authEmail.value.trim().toLowerCase(), password=authPassword.value;
+            if(password.length<8){authMessage.textContent='Пароль должен содержать минимум 8 символов.';return;}
+            authSubmit.disabled=true; authSubmit.textContent='Подождите…';
+            try {
+                const users=readUsers();
+                if(authMode==='register'){
+                    if(users[email]){authMessage.textContent='Аккаунт с таким email уже существует.';return;}
+                    const salt=crypto.randomUUID();
+                    users[email]={name:authName.value.trim() || email.split('@')[0],salt,hash:await passwordHash(password,salt)};
+                    localStorage.setItem(USERS_KEY,JSON.stringify(users));
+                } else {
+                    const record=users[email];
+                    if(!record || await passwordHash(password,record.salt)!==record.hash){authMessage.textContent='Неверный email или пароль.';return;}
+                }
+                const user={name:users[email].name,email};
+                localStorage.setItem(USER_KEY,JSON.stringify(user)); updateProfile(user); closeAuth();
+                accountModal.classList.add('active'); document.body.style.overflow='hidden'; switchTab('profile');
+            } catch(err){authMessage.textContent='Не удалось выполнить вход. Открой сайт в современном браузере с поддержкой Web Crypto.';}
+            finally {authSubmit.disabled=false;authSubmit.textContent=authMode==='register'?'Создать аккаунт':'Войти';}
         });
+        loginBtn.addEventListener('click', () => {
+            const user=getCurrentUser();
+            if(user){updateProfile(user);accountModal.classList.add('active');document.body.style.overflow='hidden';}
+            else showAuth('login');
+        });
+        document.getElementById('logoutBtn').addEventListener('click',()=>{
+            localStorage.removeItem(USER_KEY); closeAccount(); loginBtn.textContent='Войти';
+            document.getElementById('accountAvatar').textContent='?';
+            document.getElementById('accountSidebarName').textContent='Гость';
+            document.getElementById('accountSidebarEmail').textContent='';
+            document.getElementById('profileName').textContent='—'; document.getElementById('profileEmail').textContent='—';
+        });
+        function closeAccount(){accountModal.classList.remove('active');document.body.style.overflow='';}
+        const savedUser=getCurrentUser(); if(savedUser) updateProfile(savedUser);
 
         // Закрытие
         closeBtn.addEventListener('click', () => {
-            accountModal.classList.remove('active');
-            document.body.style.overflow = '';
+            closeAccount();
         });
 
         // Закрытие по клику вне окна
